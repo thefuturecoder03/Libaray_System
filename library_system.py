@@ -1,12 +1,12 @@
-from collections import defaultdict, deque 
+from collections import defaultdict, deque
 import os
 import pprint
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from typing import Dict, List, Optional, Set, Tuple
 
-
-EMBEDDED_BOOKS = [   {   'author': 'George Orwell', 
+# --- BEGIN EMBEDDED DATA ---
+EMBEDDED_BOOKS = [   {   'author': 'George Orwell',
         'borrow_count': 7,
         'genre': 'Dystopian Fiction',
         'is_available': True,
@@ -26,24 +26,17 @@ EMBEDDED_BOOKS = [   {   'author': 'George Orwell',
         'is_available': False,
         'isbn': '978-0441172719',
         'title': 'Dune',
-        'waitlist': []},
-    {   'author': 'hello',
-        'borrow_count': 1,
-        'genre': 'Classic Literature',
-        'is_available': True,
-        'isbn': '43444',
-        'title': 'hello',
         'waitlist': []}]
 
 EMBEDDED_MEMBERS = [   {   'borrowed_books': ['978-0441172719'],
-        'fines': 16.5,
+        'fines': 2.5,
         'member_id': 'M001',
         'name': 'Alice Johnson'},
     {   'borrowed_books': [],
         'fines': 0.0,
         'member_id': 'M002',
         'name': 'Bob Smith'}]
-
+# --- END EMBEDDED DATA ---
 
 
 class Book:
@@ -307,7 +300,7 @@ class LibraryManager:
             if q in m.member_id.lower() or q in m.name.lower() or any(q in i.lower() for i in m.borrowed)
         ]
 
-    
+    # --- Circulation & Automated Waitlists ---
     def borrow_book(self, member_id: str, isbn: str) -> None:
         member, book = self.get_member(member_id), self.get_book(isbn)
         if not book.is_available:
@@ -358,7 +351,7 @@ class LibraryManager:
             for b in self.__books.values() for pos, mid in enumerate(b.waitlist, 1)
         ]
 
-    
+    # --- Analytics ---
     def get_most_borrowed(self) -> List[Tuple[int, Book, float]]:
         ranked = sorted(self.__books.values(), key=lambda b: (-b.borrow_count, b.title.lower()))
         total = sum(b.borrow_count for b in ranked)
@@ -428,7 +421,7 @@ class LibraryGUI:
         sb.pack(side="right", fill="y")
         return tree
 
-    
+    # --- 1. Books Sub-Menu ---
     def __open_books_menu(self) -> None:
         self.__make_menu_window("Manage Books", [
             ("Add New Book", self.__dialog_add_book, "#2E7D32"),
@@ -508,7 +501,7 @@ class LibraryGUI:
         except Exception as err:
             messagebox.showerror("Error", str(err))
 
-    
+    # --- 2. Members Sub-Menu ---
     def __open_members_menu(self) -> None:
         self.__make_menu_window("Manage Members", [
             ("Register New Member", self.__dialog_add_member, "#2E7D32"),
@@ -592,7 +585,7 @@ class LibraryGUI:
         except Exception as err:
             messagebox.showerror("Error", str(err))
 
-    
+    # --- 3. Circulation Sub-Menu ---
     def __open_circulation_menu(self) -> None:
         self.__make_menu_window("Circulation", [
             ("Borrow a Book", self.__open_borrow_window, "#1565C0"),
@@ -651,7 +644,7 @@ class LibraryGUI:
         tree = self.__make_table(win, ("Member ID", "Member Name", "ISBN", "Book Title"), (100, 180, 130, 230))
         for row in self.__mgr.get_loans(): tree.insert("", "end", values=row)
 
-    
+    # --- 4. Waitlist Sub-Menu ---
     def __open_waitlist_menu(self) -> None:
         self.__make_menu_window("Waitlist Management", [
             ("Join Book Waitlist", self.__dialog_join_waitlist, "#6A1B9A"),
@@ -699,7 +692,7 @@ class LibraryGUI:
         tk.Button(win, text="Remove Selected from Queue", bg="#C62828", fg="white", command=remove).pack(anchor="e", pady=(6, 0))
         refresh()
 
-    
+    # --- 5. Analytics ---
     def __open_analytics_window(self) -> None:
         win = self.__new_window("Most Borrowed Books (Analytics)", "860x420")
         left = tk.Frame(win); left.pack(side="left", fill="both", expand=True, padx=(0, 6))
