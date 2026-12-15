@@ -1,10 +1,10 @@
-from collections import defaultdict
-import os
-import pprint
-from typing import Dict, List, Optional, Set, Tuple #this is a test comment
+from collections import defaultdict #this is used to create a dictionary that provides a default value for non-existent keys.
+import os #this is used to interact with the operating system.
+import pprint #this is used to pretty-print data structures.
+from typing import Dict, List, Optional, Set, Tuple #this is used for type hinting in the LibraryManager class.
 
-from book import Book
-from member import Member
+from book import Book #this is used to import the Book class, which represents individual book records in the library system.
+from member import Member #this is used to import the Member class.
 
 # --- BEGIN EMBEDDED DATA ---
 EMBEDDED_BOOKS = [   {   'author': 'George Orwell',
@@ -40,13 +40,13 @@ EMBEDDED_MEMBERS = [   {   'borrowed_books': ['978-0441172719'],
 # --- END EMBEDDED DATA ---
 
 
-class LibraryManager:
+class LibraryManager: #this class manages the library system. 
     """Handles library CRUD, O(1) indexed search, circulation, waitlists, analytics, and persistence."""
 
     START_MARK = "# --- BEGIN EMBEDDED DATA ---"
     END_MARK = "# --- END EMBEDDED DATA ---"
 
-    def __init__(self, data_file_path: str = __file__):
+    def __init__(self, data_file_path: str = __file__): #this constructor initializes the LibraryManager with a path to the data file.
         self.__path = os.path.abspath(data_file_path)
         self.__books: Dict[str, Book] = {}
         self.__members: Dict[str, Member] = {}
@@ -56,7 +56,7 @@ class LibraryManager:
         }
         self.__load()
 
-    def __rebuild_indexes(self) -> None:
+    def __rebuild_indexes(self) -> None: #this method rebuilds the indexes for fast O(1) search.
         for idx in self.__indexes.values():
             idx.clear()
         for b in self.__books.values():
@@ -65,12 +65,12 @@ class LibraryManager:
             self.__indexes["Genre"][b.genre.lower()].add(b.isbn)
             self.__indexes["Availability"][b.status.lower()].add(b.isbn)
 
-    def __load(self) -> None:
+    def __load(self) -> None: #this method loads the library data from the embedded lists and initializes the indexes.
         self.__books = {b["isbn"]: Book(**b) for b in EMBEDDED_BOOKS}
         self.__members = {m["member_id"]: Member(**m) for m in EMBEDDED_MEMBERS}
         self.__rebuild_indexes()
 
-    def __save(self) -> None:
+    def __save(self) -> None: #this method saves the current state of the library data back to the source file, replacing the embedded data block with the updated book and member information.
         try:
             with open(self.__path, "r", encoding="utf-8") as f:
                 src = f.read()
@@ -86,7 +86,7 @@ class LibraryManager:
             raise IOError(f"Failed to persist data: {err}")
 
     # --- Book CRUD & O(1) Indexed Search ---
-    def add_book(self, title: str, author: str, isbn: str, genre: str) -> None:
+    def add_book(self, title: str, author: str, isbn: str, genre: str) -> None: #this method adds a new book to the library.
         if not (title.strip() and author.strip() and isbn.strip() and genre.strip()):
             raise ValueError("All book fields are required.")
         clean_isbn = isbn.strip()
@@ -96,12 +96,12 @@ class LibraryManager:
         self.__rebuild_indexes()
         self.__save()
 
-    def update_book(self, isbn: str, title: str, author: str, genre: str) -> None:
+    def update_book(self, isbn: str, title: str, author: str, genre: str) -> None: #this method updates an existing book in the library.
         self.get_book(isbn).update(title, author, genre)
         self.__rebuild_indexes()
         self.__save()
 
-    def delete_book(self, isbn: str) -> None:
+    def delete_book(self, isbn: str) -> None: #this method deletes a book from the library.
         book = self.get_book(isbn)
         if not book.is_available:
             raise ValueError("Cannot delete a checked-out book.")
@@ -109,12 +109,12 @@ class LibraryManager:
         self.__rebuild_indexes()
         self.__save()
 
-    def get_book(self, isbn: str) -> Book:
+    def get_book(self, isbn: str) -> Book: #this method retrieves a book from the library by its ISBN.
         if isbn not in self.__books:
             raise KeyError(f"Book ISBN '{isbn}' not found.")
         return self.__books[isbn]
 
-    def search_books(self, query: str = "", field: str = "All Fields") -> List[Book]:
+    def search_books(self, query: str = "", field: str = "All Fields") -> List[Book]: #this method searches for books in the library based on a query string and a specified field.
         q = query.strip().lower()
         if not q or (field == "Availability" and q == "all"):
             return list(self.__books.values())
@@ -133,7 +133,7 @@ class LibraryManager:
         ]
 
     # --- Member CRUD ---
-    def add_member(self, member_id: str, name: str, fines_str: str = "0") -> None:
+    def add_member(self, member_id: str, name: str, fines_str: str = "0") -> None: #this method adds a new member to the library. 
         cid, cname = member_id.strip(), name.strip()
         if not (cid and cname):
             raise ValueError("Member ID and Name are required.")
@@ -146,11 +146,11 @@ class LibraryManager:
         self.__members[cid] = Member(cid, cname, [], fines)
         self.__save()
 
-    def update_member(self, member_id: str, name: str) -> None:
+    def update_member(self, member_id: str, name: str) -> None: #this method updates the name of an existing member in the library.
         self.get_member(member_id).update_name(name)
         self.__save()
 
-    def delete_member(self, member_id: str) -> None:
+    def delete_member(self, member_id: str) -> None: #this method deletes a member from the library.
         m = self.get_member(member_id)
         if m.borrowed or m.fines > 0:
             raise ValueError("Member still has borrowed books or unpaid fines.")
@@ -160,16 +160,16 @@ class LibraryManager:
         del self.__members[member_id]
         self.__save()
 
-    def get_member(self, member_id: str) -> Member:
+    def get_member(self, member_id: str) -> Member: #this method retrieves a member from the library by their member ID.
         if member_id not in self.__members:
             raise KeyError(f"Member '{member_id}' not found.")
         return self.__members[member_id]
 
-    def adjust_fine(self, member_id: str, amount: float, is_payment: bool) -> None:
+    def adjust_fine(self, member_id: str, amount: float, is_payment: bool) -> None: #this method adjusts the fine amount for a member.
         self.get_member(member_id).adjust_fine(amount, is_payment)
         self.__save()
 
-    def search_members(self, query: str = "") -> List[Member]:
+    def search_members(self, query: str = "") -> List[Member]: #this method searches for members in the library based on a query string.
         q = query.strip().lower()
         if not q:
             return list(self.__members.values())
@@ -179,7 +179,7 @@ class LibraryManager:
         ]
 
     # --- Circulation & Automated Waitlists ---
-    def borrow_book(self, member_id: str, isbn: str) -> None:
+    def borrow_book(self, member_id: str, isbn: str) -> None: #this method allows a member to borrow a book from the library.
         member, book = self.get_member(member_id), self.get_book(isbn)
         if not book.is_available:
             raise ValueError("Book is checked out. Join the waitlist instead.")
@@ -188,7 +188,7 @@ class LibraryManager:
         self.__rebuild_indexes()
         self.__save()
 
-    def return_book(self, member_id: str, isbn: str) -> Optional[Member]:
+    def return_book(self, member_id: str, isbn: str) -> Optional[Member]: #this method allows a member to return a borrowed book to the library.
         member, book = self.get_member(member_id), self.get_book(isbn)
         member.return_book(isbn)
         assigned: Optional[Member] = None
@@ -205,7 +205,7 @@ class LibraryManager:
         self.__save()
         return assigned
 
-    def join_waitlist(self, member_id: str, isbn: str) -> int:
+    def join_waitlist(self, member_id: str, isbn: str) -> int: #this method allows a member to join the waitlist for a book that is currently checked out. 
         member, book = self.get_member(member_id), self.get_book(isbn)
         if isbn in member.borrowed:
             raise ValueError("Member currently has this book checked out.")
@@ -213,24 +213,24 @@ class LibraryManager:
         self.__save()
         return pos
 
-    def leave_waitlist(self, member_id: str, isbn: str) -> None:
+    def leave_waitlist(self, member_id: str, isbn: str) -> None: #this method allows a member to leave the waitlist for a book. 
         self.get_book(isbn).leave_waitlist(member_id)
         self.__save()
 
-    def get_loans(self) -> List[Tuple[str, str, str, str]]:
+    def get_loans(self) -> List[Tuple[str, str, str, str]]: #this method retrieves a list of all current loans in the library. 
         return [
             (m.member_id, m.name, i, self.__books[i].title if i in self.__books else "Unknown")
             for m in self.__members.values() for i in m.borrowed
         ]
 
-    def get_waitlists(self) -> List[Tuple[str, str, int, str, str]]:
+    def get_waitlists(self) -> List[Tuple[str, str, int, str, str]]: #this method retrieves a list of all active waitlists in the library.
         return [
             (b.isbn, b.title, pos, mid, self.__members[mid].name if mid in self.__members else "Unknown")
             for b in self.__books.values() for pos, mid in enumerate(b.waitlist, 1)
         ]
 
     # --- Analytics ---
-    def get_most_borrowed(self) -> List[Tuple[int, Book, float]]:
+    def get_most_borrowed(self) -> List[Tuple[int, Book, float]]: #this method retrieves a list of the most borrowed books in the library.
         ranked = sorted(self.__books.values(), key=lambda b: (-b.borrow_count, b.title.lower()))
         total = sum(b.borrow_count for b in ranked)
         return [(i, b, round((b.borrow_count / total * 100) if total else 0.0, 1)) for i, b in enumerate(ranked, 1)]
